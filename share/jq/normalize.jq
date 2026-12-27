@@ -52,7 +52,12 @@ def canon_suggested:
           kind:       .kind,
           title:      ((.title // (.body | split("\n")[0])) | .[0:120]),
           body:       (.body | ltrimstr("\n") | rtrimstr("\n")),
-          suggestion: (if (.suggestion // "") == "" then null else .suggestion end)
+          suggestion: (if (.suggestion // "") == "" then null else .suggestion end),
+          device:     (if (.device | type) == "object"
+                          and ([.device.steps, .device.shows] | all(type == "string" and test("\\S")))
+                       then (.device | {steps, shows}
+                             | map_values(gsub("\\s+"; " ") | sub("^ "; "") | sub(" $"; "") | .[0:400]))
+                       else null end)
         }
       | if (.start_line != null and .line != null and .start_line >= .line)
         then .start_line = null | .start_side = null else . end

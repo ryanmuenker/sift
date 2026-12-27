@@ -54,6 +54,8 @@ It also tells you:
 | <img src="share/ui/badges/graph.svg" width="28" alt="Code graph"> | **What else depends on it.** How many other files use the code you changed. The reviewers get the list. Off until you turn it on. |
 | <img src="share/ui/badges/lint-rule.svg" width="28" alt="Lint rule"> | **Never again.** When an automatic check could catch this mistake every time, Sift suggests it. An engineer decides. |
 
+When a finding can be seen in the running app, its comment also says how to try it there and what you would see.
+
 Each of these extra checks can be switched off, except your own rules and questions.
 
 ## Who reviews

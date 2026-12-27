@@ -37,24 +37,35 @@ render_what() {
     | join(" ")' "$1"
 }
 
+render_device_jq() {
+  if cfg_lens_on device; then
+    printf '%s' 'def device_line: if (.device | type) == "object" then "**Try it in the app:** \(.device.steps | sub("[. ]+$"; "")). **What you would see:** \(.device.shows | sub("[. ]+$"; ""))." else "" end;'
+  else
+    printf '%s' 'def device_line: "";'
+  fi
+}
+
 render_inline_body() {
   local f="$1" provider="$2" model="$3" pr="$4" head="$5"
-  local sev kind tag="" kbadge="" title body sug marker agents
+  local sev kind tag="" kbadge="" title body sug marker agents device
   sev="$(printf '%s'   "$f" | jq -r '.severity')"
   kind="$(printf '%s'  "$f" | jq -r '.kind')"
   title="$(printf '%s' "$f" | jq -r '.title')"
   body="$(printf '%s'  "$f" | jq -r '.body')"
   sug="$(printf '%s'   "$f" | jq -r '.suggestion // ""')"
+  device="$(printf '%s' "$f" | jq -r "$(render_device_jq) device_line")"
 
   agents="$(printf '%s' "$f" | jq -c '.reviewers // []' 2>/dev/null)"
   marker="$(render_marker finding "$(jq -nc \
     --arg id "$(printf '%s' "$f" | jq -r '.id')" --arg sev "$sev" --arg kind "$kind" --arg m "$model" \
-    --argjson pr "$pr" --arg head "$head" --argjson reviewers "${agents:-[]}" \
-    '{v:1,id:$id,pr:$pr,headSha:$head,severity:$sev,kind:$kind,model:$m,reviewers:$reviewers}')")"
+    --argjson pr "$pr" --arg head "$head" --argjson reviewers "${agents:-[]}" --arg device "$device" \
+    '{v:1,id:$id,pr:$pr,headSha:$head,severity:$sev,kind:$kind,model:$m,reviewers:$reviewers}
+     + (if $device == "" then {} else {device:true} end)')")"
 
   tag="$(sift_kind_tag "$kind")"
   [ -n "$tag" ] && { kbadge=" $(sift_kind_img "$kind")"; tag=" · $tag"; }
   printf '%s\n%s%s **%s**%s\n\n%s\n' "$marker" "$(sift_priority_img "$sev")" "$kbadge" "$title" "$tag" "$body"
+  [ -z "$device" ] || printf '\n%s\n' "$device"
   if [ -n "$sug" ] && [ "$sug" != "null" ]; then
     printf '\n```suggestion\n%s\n```\n' "$sug"
   fi
@@ -167,7 +178,7 @@ render_review_body() {
   local ndem; ndem="$(jq '.demoted | length' "$split" 2>/dev/null || echo 0)"
   if [ "${ndem:-0}" -gt 0 ]; then
     printf '<details><summary><b>%s finding(s) Sift could not pin to a diff line</b></summary>\n\n' "$ndem"
-    jq -r '.demoted[] | "- `\(.path // "repo")\(if .line then ":\(.line)" else "" end)` — **\(.title)**\n\n  \(.body | gsub("\n"; "\n  "))\n"' \
+    jq -r "$(render_device_jq)"' .demoted[] | "- `\(.path // "repo")\(if .line then ":\(.line)" else "" end)` — **\(.title)**\n\n  \(.body | gsub("\n"; "\n  "))\n\(device_line | if . == "" then "" else "\n  " + . + "\n" end)"' \
       "$split" 2>/dev/null
     printf '\n</details>\n\n'
   fi

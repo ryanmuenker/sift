@@ -14,7 +14,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["path", "line", "start_line", "side", "start_side", "severity", "kind", "title", "body", "suggestion"],
+        "required": ["path", "line", "start_line", "side", "start_side", "severity", "kind", "title", "body", "suggestion", "device"],
         "properties": {
           "path": { "type": ["string", "null"] },
           "line": { "type": ["integer", "null"] },
@@ -25,7 +25,16 @@
           "kind": { "type": "string", "enum": ["bug", "cost", "rule", "question", "yap", "cant-fail", "flaky", "stale-doc", "idea", "reuse"] },
           "title": { "type": "string" },
           "body": { "type": "string" },
-          "suggestion": { "type": ["string", "null"] }
+          "suggestion": { "type": ["string", "null"] },
+          "device": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["steps", "shows"],
+            "properties": {
+              "steps": { "type": "string" },
+              "shows": { "type": "string" }
+            }
+          }
         }
       }
     },

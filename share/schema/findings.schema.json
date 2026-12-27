@@ -41,7 +41,17 @@
           },
           "title": { "type": "string", "description": "What goes wrong, in at most 8 words." },
           "body": { "type": "string", "description": "At most about 70 words: the concrete trigger in 1-3 sentences, then one sentence on the fix. Markdown." },
-          "suggestion": { "type": "string", "description": "Optional replacement code for exactly the commented line range. Omit unless it applies cleanly." }
+          "suggestion": { "type": "string", "description": "Optional replacement code for exactly the commented line range. Omit unless it applies cleanly." },
+          "device": {
+            "type": ["object", "null"],
+            "description": "How a person could see this finding in the running app. Null unless the extra check is listed and the finding can be seen there.",
+            "additionalProperties": false,
+            "required": ["steps", "shows"],
+            "properties": {
+              "steps": { "type": "string", "description": "The state to start from, then what to do, in at most 30 plain words." },
+              "shows": { "type": "string", "description": "What is on screen if the finding is right, then what would be there if it is wrong, in at most 30 plain words." }
+            }
+          }
         }
       }
     },

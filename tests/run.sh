@@ -2458,6 +2458,28 @@ test_a_lint_rule_suggestion_needs_proof_and_shows() {
   teardown
 }
 
+test_a_device_note_reaches_the_comment_and_its_marker() {
+  setup
+  . "$ROOT/lib/render.sh"; . "$ROOT/lib/reviewers.sh"
+  local work="$SIFT_HOME/work" p body want; mkdir -p "$work"
+  norm_device() { jq -n "{summary:\"s\",findings:[{severity:\"P1\",kind:\"bug\",title:\"End stays locked\",body:\"b\",path:\"a.ts\",line:2,device:$1}]}" | jq -f "$ROOT/share/jq/normalize.jq"; }
+  eq null "$(norm_device '{steps:"Open the ride sheet",shows:" "}' | jq -c '.findings[0].device')" || return 1
+  for p in codex cursor; do echo "{\"provider\":\"$p\",\"ok\":true,\"model\":\"m\"}" > "$work/meta-$p.json"; done
+  echo '{"reviewers":[{"provider":"codex","label":"c"},{"provider":"cursor","label":"u"}]}' > "$work/plan.json"
+  norm_device null > "$work/norm-codex.json"
+  norm_device '{steps:"Start a ride,\n then tap end twice. ",shows:"The end button keeps its spinner. If wrong, the summary opens."}' > "$work/norm-cursor.json"
+  reviewers_merge "$work/plan.json" "$work" "$work/norm.json" "$work/final.json" || return 1
+  eq 1 "$(jq '.findings | length' "$work/norm.json")" || return 1
+  want='**Try it in the app:** Start a ride, then tap end twice. **What you would see:** The end button keeps its spinner. If wrong, the summary opens.'
+  body="$(render_inline_body "$(jq -c '.findings[0]' "$work/norm.json")" c m 7 abc)"
+  grep -qxF "$want" <<<"$body" || { echo "$body"; return 1; }
+  grep -q '"device":true' <<<"$(head -1 <<<"$body")" || { echo "the marker has no device flag"; return 1; }
+  cfg_set '.lenses.device.enabled = false'
+  body="$(render_inline_body "$(jq -c '.findings[0]' "$work/norm.json")" c m 7 abc)"
+  grep -qE 'Try it in the app|"device"' <<<"$body" && { echo "shown with the check off"; return 1; }
+  teardown
+}
+
 test_a_lint_rule_suggestion_shows_once_per_pr() (
   setup; . "$ROOT/lib/engine.sh"
   local n="$SIFT_HOME/n.json" out
@@ -3539,6 +3561,7 @@ t "prompt: lists every finding already posted" test_the_prompt_lists_every_findi
 t "brief: doc globs count only with stale-doc on" test_brief_doc_globs_only_count_with_the_stale_doc_check
 t "lenses: a lint rule suggestion needs its proof, and shows" test_a_lint_rule_suggestion_needs_proof_and_shows
 t "lenses: the lint rule suggestion shows once per PR" test_a_lint_rule_suggestion_shows_once_per_pr
+t "lenses: a device note reaches the comment and its marker" test_a_device_note_reaches_the_comment_and_its_marker
 t "lenses: an idea note with a non-text body is dropped" test_normalize_drops_an_idea_note_whose_body_is_not_text
 t "claude: hardened invocation"           test_claude_is_called_hardened
 t "reviewers: checkout scrubs agent config" test_checkout_scrubs_agent_config

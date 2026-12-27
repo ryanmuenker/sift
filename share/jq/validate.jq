@@ -27,5 +27,7 @@ if type != "object" then bad("root is not an object") else . end
         then bad("finding.line is not a number") else . end
     | if (.start_line != null) and ((.start_line | type) != "number")
         then bad("finding.start_line is not a number") else . end
+    | if (.device != null) and ((.device | type) != "object")
+        then bad("finding.device is neither object nor null") else . end
   ] ) as $_
 | .

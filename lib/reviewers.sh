@@ -223,6 +223,7 @@ reviewers_merge() {
             body: (if ($who | length) <= 1 then ($g | map(.body) | join("\n\n"))
                    else ($g | map("**" + (.reviewer|ascii_upcase) + ":** " + .body) | join("\n\n")) end)
           }
+        + (($g | map(.device // empty) | first) as $d | if $d then {device: $d} else {} end)
         | del(.reviewer,.reviewerModel,._slot)
       ) | sort_by([(.severity | rank), (.kind == "yap")])
     )

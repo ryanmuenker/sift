@@ -43,8 +43,9 @@ local_report() {
   elif [ "$(jq '.alone' "$plan")" = true ]; then printf 'Not finished.\n\n'
   else printf 'Clean: nothing found.\n\n'; fi
   render_graph_line "$(dirname "$norm")/graph.md"
-  jq -r --argjson ktags "$(sift_kind_tags)" '.findings | sort_by(.severity)[] | ($ktags[.kind // "bug"] // "") as $tag |
+  jq -r --argjson ktags "$(sift_kind_tags)" "$(render_device_jq)"' .findings | sort_by(.severity)[] | ($ktags[.kind // "bug"] // "") as $tag |
     "## \(.severity)\(if $tag == "" then "" else " · " + $tag end) · `\(.path // "repo")\(if .line then ":\(if .start_line and .start_line != .line then "\(.start_line)-" else "" end)\(.line)" else "" end)`\(if .side == "LEFT" then " (old file)" else "" end)\n\n**\(.title)**\n\n\(.body)\n"
+    + (device_line | if . == "" then "" else "\n" + . + "\n" end)
     + (if (.suggestion // "") != "" then "\nSuggested change:\n\n```\n\(.suggestion)\n```\n" else "" end)
     + (if (.reviewers // []) != [] then "\nReported by \(.reviewers | map("`" + .provider + "/" + .model + "`") | join(" + "))\n" else "" end)' "$norm" || return 1
   if cfg_lens_on lint-rule && jq -e '.lint_note' "$norm" >/dev/null; then render_lint_note "$norm"; echo; fi
